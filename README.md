@@ -55,7 +55,24 @@ Use it:
 - **URL:** `https://your-hostname.example.com/v1/chat/completions`
 - **API key:** whatever you set in `API_KEY`
 - **Model:** ollama → any pulled model (`tinyllama`, `qwen3:30b`, …);
-  llama → the GGUF named by `LLAMA_ARG_HF_REPO` (the `model` field is ignored).
+  llama → the GGUF named by `LLAMA_ARG_HF_REPO` (the `model` field is ignored),
+  or any cached model by name when no model is set (below).
+
+## Loading llama models on demand
+
+Remove `LLAMA_ARG_HF_REPO`, `LLAMA_ARG_HF_FILE` and `LLAMA_ARG_MMPROJ_AUTO` from
+`.env` and llama-server starts with no model, in its router mode:
+
+- `GET /v1/models` lists every model already in the Hugging Face cache, by
+  name (`bartowski/Qwen2.5-7B-Instruct-GGUF:Q4_K_M`).
+- A request loads the model its `model` field names. The field is required.
+- `LLAMA_ARG_MODELS_MAX` is how many stay loaded at once (default 4); the least
+  recently used one is unloaded to make room.
+- Nothing is downloaded in this mode. A model gets into the cache by running
+  once with `LLAMA_ARG_HF_REPO` set.
+
+In either mode a loaded model is released from the GPU after 5 idle minutes and
+reloaded by the next request.
 
 ## Choosing a llama model
 
@@ -97,13 +114,17 @@ an NVIDIA GPU.
 
 ## Shell integration
 
-Wrap the `ollama` CLI to run through docker compose transparently:
+Wrap the `ollama` and `llama` CLIs to run through docker compose transparently:
 
 ```sh
 ./scripts/shell-setup.sh install
 source ~/.zshrc   # or ~/.bashrc
 ollama list / pull / run / ps   # services auto-start if not running
+llama download / cli / version  # the llama service auto-starts if not running
 ```
+
+`llama download -hf <user>/<model>:<quant>` puts a model in the Hugging Face
+cache. A llama-server loading models on demand lists it after a restart.
 
 ## Environment variables
 
@@ -119,12 +140,13 @@ ollama list / pull / run / ps   # services auto-start if not running
 | `OLLAMA_MODEL`         | No       | `tinyllama`                 | ollama: model to pull on start |
 | `OLLAMA_DATA`          | No       | `.ollama-data`              | ollama: model store path |
 | `HF_HOME`              | No       | `~/.cache/huggingface`      | llama: shared HF cache (absolute path) |
-| `LLAMA_ARG_HF_REPO`    | Yes (llama) | `unsloth/Qwen3.6-27B-GGUF` | llama: HF repo to fetch |
+| `LLAMA_ARG_HF_REPO`    | No       | `unsloth/Qwen3.6-27B-GGUF` | llama: HF repo to fetch and serve; unset = load cached models on demand |
 | `LLAMA_ARG_HF_FILE`    | No       | `Qwen3.6-27B-IQ4_XS.gguf`   | llama: GGUF filename (overrides the repo's default quant) |
 | `LLAMA_ARG_MMPROJ_AUTO` | No      | `true`                      | llama: fetch and load the repo's mmproj; `false` for text-only models |
 | `LLAMA_ARG_N_GPU_LAYERS` | No     | `48`                        | llama: GPU layers to offload |
 | `LLAMA_ARG_CTX_SIZE`   | No       | `16384`                     | llama: context size |
 | `LLAMA_HOST_PORT`      | Yes (llama) | `11434`                  | llama: host port to publish |
+| `LLAMA_ARG_MODELS_MAX` | No       | `4`                         | llama, on demand: models kept loaded at once |
 | other `LLAMA_ARG_*`    | No       |                             | any llama-server option, per llama.cpp's `tools/server/README.md` |
 
 ## Testing
