@@ -27,6 +27,8 @@ services:
   # tools/server/README.md in llama.cpp). With LLAMA_ARG_HF_REPO it downloads the
   # model, and its mmproj when the repo has one, into the shared Hugging Face cache
   # (HF_HOME=/hf), so files dedup with ComfyUI and other HF tools.
+  # With no model in .env it runs in router mode: it lists the models in the
+  # cache and loads the one each request names in its `model` field.
   llama:
     # CUDA 12 image on purpose: low-bit Qwen3.6 quants emit gibberish on CUDA
     # 13.2, and the model needs a recent build (>= b8954). Pin a digest in
@@ -34,6 +36,9 @@ services:
     image: ghcr.io/ggml-org/llama.cpp:server-cuda
     profiles: ["llama"]
     env_file: .env
+    # Release the model from the GPU after 5 idle minutes; the next request
+    # reloads it. This option has no LLAMA_ARG_* variable.
+    command: ["--sleep-idle-seconds", "300"]
     environment:
       - LLAMA_ARG_HOST=0.0.0.0
       - LLAMA_ARG_PORT=11434          # match ollama's port so the tunnel origin is identical

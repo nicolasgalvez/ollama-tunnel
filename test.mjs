@@ -14,8 +14,9 @@ const backend = createOpenAICompatible({
   apiKey: isLocal ? 'unused' : process.env.API_KEY,
 });
 
-// For ollama the model name selects the model; llama.cpp serves whatever was
-// loaded and ignores the value, so any string works there.
+// The model name selects the model for ollama and for llama.cpp loading on
+// demand. llama.cpp with LLAMA_ARG_HF_REPO set serves that model and ignores
+// the value.
 const model = backend(process.env.MODEL || process.env.OLLAMA_MODEL || 'tinyllama');
 
 const { textStream } = streamText({
