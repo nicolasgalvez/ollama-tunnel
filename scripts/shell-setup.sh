@@ -2,12 +2,14 @@
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+# The CLIs to wrap: scripts/<name>.sh and scripts/<name>.fish.
+WRAPPERS="ollama llama"
 
 detect_shell() {
   shell="$(basename "$SHELL")"
   case "$shell" in
     fish)
-      RC_FILE="$HOME/.config/fish/conf.d/ollama.fish"
+      RC_FILE="$HOME/.config/fish/conf.d/$NAME.fish"
       SHELL_NAME="fish"
       ;;
     zsh)
@@ -28,12 +30,12 @@ detect_shell() {
 
 install_fish() {
   mkdir -p "$(dirname "$RC_FILE")"
-  if [ -e "$RC_FILE" ] && [ "$(readlink "$RC_FILE" 2>/dev/null)" = "$SCRIPT_DIR/ollama.fish" ]; then
+  if [ -e "$RC_FILE" ] && [ "$(readlink "$RC_FILE" 2>/dev/null)" = "$SCRIPT_DIR/$NAME.fish" ]; then
     echo "Already installed in $RC_FILE"
     return
   fi
-  ln -sf "$SCRIPT_DIR/ollama.fish" "$RC_FILE"
-  echo "Symlinked $RC_FILE -> $SCRIPT_DIR/ollama.fish"
+  ln -sf "$SCRIPT_DIR/$NAME.fish" "$RC_FILE"
+  echo "Symlinked $RC_FILE -> $SCRIPT_DIR/$NAME.fish"
 }
 
 uninstall_fish() {
@@ -46,24 +48,24 @@ uninstall_fish() {
 }
 
 install_posix() {
-  SOURCE_LINE="source \"$SCRIPT_DIR/ollama.sh\""
+  SOURCE_LINE="source \"$SCRIPT_DIR/$NAME.sh\""
   if grep -qF "$SOURCE_LINE" "$RC_FILE" 2>/dev/null; then
     echo "Already installed in $RC_FILE"
     return
   fi
-  printf '\n# ollama-tunnel\n%s\n' "$SOURCE_LINE" >> "$RC_FILE"
+  printf '\n# ollama-tunnel: %s\n%s\n' "$NAME" "$SOURCE_LINE" >> "$RC_FILE"
   echo "Added to $RC_FILE"
   echo "Run: source $RC_FILE"
 }
 
 uninstall_posix() {
-  SOURCE_LINE="source \"$SCRIPT_DIR/ollama.sh\""
+  SOURCE_LINE="source \"$SCRIPT_DIR/$NAME.sh\""
   if ! grep -qF "$SOURCE_LINE" "$RC_FILE" 2>/dev/null; then
     echo "Not found in $RC_FILE"
     return
   fi
   tmp="$(mktemp)"
-  sed '/^# ollama-tunnel$/d' "$RC_FILE" | sed "\|^${SOURCE_LINE}$|d" > "$tmp"
+  sed -e '/^# ollama-tunnel$/d' -e "/^# ollama-tunnel: ${NAME}\$/d" "$RC_FILE" | sed "\|^${SOURCE_LINE}$|d" > "$tmp"
   mv "$tmp" "$RC_FILE"
   echo "Removed from $RC_FILE"
   echo "Run: source $RC_FILE"
@@ -84,7 +86,11 @@ uninstall() {
 }
 
 case "${1:-}" in
-  install)   detect_shell; install ;;
-  uninstall) detect_shell; uninstall ;;
-  *)         echo "Usage: $0 {install|uninstall}"; exit 1 ;;
+  install | uninstall)
+    for NAME in $WRAPPERS; do
+      detect_shell
+      "$1"
+    done
+    ;;
+  *) echo "Usage: $0 {install|uninstall}"; exit 1 ;;
 esac

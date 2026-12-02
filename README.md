@@ -114,13 +114,17 @@ an NVIDIA GPU.
 
 ## Shell integration
 
-Wrap the `ollama` CLI to run through docker compose transparently:
+Wrap the `ollama` and `llama` CLIs to run through docker compose transparently:
 
 ```sh
 ./scripts/shell-setup.sh install
 source ~/.zshrc   # or ~/.bashrc
 ollama list / pull / run / ps   # services auto-start if not running
+llama download / cli / version  # the llama service auto-starts if not running
 ```
+
+`llama download -hf <user>/<model>:<quant>` puts a model in the Hugging Face
+cache. A llama-server loading models on demand lists it after a restart.
 
 ## Environment variables
 
