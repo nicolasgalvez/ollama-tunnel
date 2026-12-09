@@ -1,7 +1,7 @@
-set -l script_dir (cd (dirname (status filename)); and pwd)
+set -l script_dir (dirname (realpath (status filename)))
 
-function llama
-    $script_dir/llama-run.sh $argv
+function llama --inherit-variable script_dir
+    "$script_dir/llama-run.sh" $argv
 end
 
 complete -c llama -f -a "serve cli download version licenses help"
