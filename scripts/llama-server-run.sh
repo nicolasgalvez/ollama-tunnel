@@ -18,6 +18,6 @@ if [ -t 0 ] && [ -t 1 ]; then
 fi
 
 exec docker run --rm -i --gpus all --network host --no-healthcheck \
-  -v "$work_dir:$work_dir:ro" -w "$work_dir" \
+  -v "$work_dir:$work_dir:rw" -w "$work_dir" \
   -v "$cache_dir:/hf" -e HF_HOME=/hf -e HF_TOKEN \
   --entrypoint /bin/sh "$@"
