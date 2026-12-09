@@ -13,4 +13,4 @@ if [ ! -t 0 ] || [ ! -t 1 ]; then
 fi
 
 exec docker compose -f "$project_dir/docker-compose.yml" --profile llama run \
-  --rm --no-deps -v "$work_dir:$work_dir:ro" -w "$work_dir" "$@"
+  --rm --no-deps -v "$work_dir:$work_dir:rw" -w "$work_dir" "$@"
