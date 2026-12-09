@@ -3,7 +3,7 @@ set -e
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 # The CLIs to wrap: scripts/<name>.sh and scripts/<name>.fish.
-WRAPPERS="ollama llama"
+WRAPPERS="ollama llama llama-server"
 
 detect_shell() {
   shell="$(basename "$SHELL")"
@@ -85,12 +85,25 @@ uninstall() {
   esac
 }
 
+usage() {
+  echo "Usage: $0 {install|uninstall} [ollama|llama|llama-server]" >&2
+  exit 1
+}
+
+[ "$#" -le 2 ] || usage
 case "${1:-}" in
-  install | uninstall)
-    for NAME in $WRAPPERS; do
-      detect_shell
-      "$1"
-    done
-    ;;
-  *) echo "Usage: $0 {install|uninstall}"; exit 1 ;;
+  install | uninstall) action="$1" ;;
+  *) usage ;;
 esac
+
+if [ "$#" -eq 2 ]; then
+  case "$2" in
+    ollama | llama | llama-server) WRAPPERS="$2" ;;
+    *) usage ;;
+  esac
+fi
+
+for NAME in $WRAPPERS; do
+  detect_shell
+  "$action"
+done

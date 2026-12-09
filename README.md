@@ -126,6 +126,18 @@ llama download / cli / version  # the llama service auto-starts if not running
 `llama download -hf <user>/<model>:<quant>` puts a model in the Hugging Face
 cache. A llama-server loading models on demand lists it after a restart.
 
+To manage one wrapper at a time, pass its name to the installer, for example
+`./scripts/shell-setup.sh install llama` or
+`./scripts/shell-setup.sh uninstall llama`.
+
+On Linux, install the standalone CUDA server command with
+`./scripts/shell-setup.sh install llama-server`. Start a new shell, then run
+`llama-server --help` or pass the same flags as the native binary. It runs in a
+temporary container with host networking, so `--port` sets the host port directly.
+It uses `LLAMA_HF_HOME` or `HF_HOME` from the shell for model storage, defaulting to
+`~/.cache/huggingface`. Use `./scripts/shell-setup.sh uninstall llama-server` to
+remove its shell integration.
+
 ## Environment variables
 
 | Variable               | Required | Default                     | Description |

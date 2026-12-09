@@ -47,7 +47,7 @@ services:
       - HF_TOKEN                      # from the host's environment when .env doesn't set it
       - NVIDIA_VISIBLE_DEVICES=all
     volumes:
-      - ${HF_HOME}:/hf                # host HF_HOME (shell first, then .env)
+      - ${LLAMA_HF_HOME:-${HF_HOME}}:/hf                # project cache override, or the host HF_HOME
     networks:
       default:
         aliases: ["backend"]   # same alias as ollama → http://backend:11434 works for either
